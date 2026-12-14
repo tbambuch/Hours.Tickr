@@ -103,7 +103,11 @@ pub fn create_timer_window(core: &Arc<Core>) -> tauri::Result<()> {
             let _ = handler_win.hide();
             refresh_tray(&handler_core, true);
         }
+        WindowEvent::ScaleFactorChanged { .. } | WindowEvent::Resized(_) => enforce_timer_size(&handler_win),
         WindowEvent::Moved(pos) => {
+            // After resume with a different monitor setup (other DPI) Windows can leave the window
+            // at a stale size; re-assert it whenever the window moves too.
+            enforce_timer_size(&handler_win);
             let generation = move_gen.fetch_add(1, Ordering::SeqCst) + 1;
             let (core, move_gen, pos) = (handler_core.clone(), move_gen.clone(), *pos);
             tauri::async_runtime::spawn(async move {
@@ -120,6 +124,15 @@ pub fn create_timer_window(core: &Arc<Core>) -> tauri::Result<()> {
     });
     let _ = win.show();
     Ok(())
+}
+
+/// The timer window is fixed-size; re-apply the logical size if DPI changes left it distorted.
+fn enforce_timer_size(win: &WebviewWindow) {
+    let (Ok(size), Ok(scale)) = (win.inner_size(), win.scale_factor()) else { return };
+    let (want_w, want_h) = (WIN_W * scale, WIN_H * scale);
+    if (size.width as f64 - want_w).abs() > 1.5 || (size.height as f64 - want_h).abs() > 1.5 {
+        let _ = win.set_size(LogicalSize::new(WIN_W, WIN_H));
+    }
 }
 
 pub fn show_timer(app: &AppHandle) {
