@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use serde_json::{json, Value};
 use tauri::{State, WebviewWindow};
+use hours_tickr_core::error::{classify_error, ErrorKind};
 use hours_tickr_core::i18n::LANGUAGES;
 use hours_tickr_core::secrets::{Credentials, Secrets};
 
@@ -199,7 +200,7 @@ pub async fn settings_projects(core: Cx<'_>, window: WebviewWindow) -> Result<Va
     }
     Ok(match core.api.get_projects(None).await {
         Ok(projects) => json!({ "ok": true, "projects": projects }),
-        Err(e) => json!({ "ok": false, "error": core.user_message(&e) }),
+        Err(e) => json!({ "ok": false, "error": core.user_message(&e), "expired": classify_error(&e) == ErrorKind::Auth }),
     })
 }
 
@@ -219,7 +220,7 @@ pub async fn settings_tasks(core: Cx<'_>, window: WebviewWindow, project_id: Val
     };
     Ok(match core.api.get_tasks(&id).await {
         Ok(tasks) => json!({ "ok": true, "tasks": tasks }),
-        Err(e) => json!({ "ok": false, "error": core.user_message(&e) }),
+        Err(e) => json!({ "ok": false, "error": core.user_message(&e), "expired": classify_error(&e) == ErrorKind::Auth }),
     })
 }
 

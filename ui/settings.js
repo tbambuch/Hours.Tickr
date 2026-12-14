@@ -61,7 +61,13 @@ async function loadTasks(projectId, selectedTaskId) {
 async function loadProjects(selectedId) {
   const res = await api.getProjects();
   if (!res.ok) {
-    setStatus($('keyStatus'), res.error, 'err');
+    if (res.expired && loaded.authMethod === 'oauth') {
+      // The stored sign-in is dead: show it next to the login button, not in the collapsed API-key section.
+      loaded.authError = true;
+      renderAccount();
+    } else {
+      setStatus($('keyStatus'), res.error, 'err');
+    }
     return false;
   }
   fillProjects(res.projects, selectedId);
