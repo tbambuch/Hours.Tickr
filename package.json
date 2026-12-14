@@ -1,7 +1,7 @@
 {
   "name": "hours-tickr",
   "productName": "Hours.Tickr",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Měření času práce na PC se synchronizací do My Hours",
   "private": true,
   "author": "Hours.Tickr",
